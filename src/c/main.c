@@ -84,11 +84,15 @@ static char s_time[8];
 static char s_seconds[4];
 static char s_date[16];
 
+#ifdef PBL_COLOR
 static const GColor ACCENTS[] = {
     GColorChromeYellow, GColorOrange,       GColorVividCerulean, GColorIslamicGreen,
     GColorRed,          GColorShockingPink, GColorPurple,        GColorWhite,
 };
 #define ACCENT_COUNT ((int)(sizeof(ACCENTS) / sizeof(ACCENTS[0])))
+#else
+#define ACCENT_COUNT 1
+#endif
 
 static GColor ink(void) { return s_settings.theme ? GColorBlack : GColorWhite; }
 static GColor muted(void) {
