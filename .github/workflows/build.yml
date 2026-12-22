@@ -11,18 +11,34 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
+
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Install Pebble SDK
+
+      - name: Install system libraries
         run: |
           sudo apt-get update
-          sudo apt-get install -y libsdl2-2.0-0 libglib2.0-0 libpixman-1-0 zlib1g libsndio7.0
-          pip install pebble-tool
+          sudo apt-get install -y libsdl2-2.0-0 libpixman-1-0 zlib1g libsndio7.0
+          # libglib2.0-0 was renamed to libglib2.0-0t64 in Ubuntu 24.04.
+          sudo apt-get install -y libglib2.0-0t64 || sudo apt-get install -y libglib2.0-0
+
+      - name: Install Pebble SDK
+        run: |
+          # pebble-tool builds the SDK's Python environment with uv, so uv is required.
+          python -m pip install --upgrade pip
+          python -m pip install pebble-tool uv
+          pebble --version
           pebble sdk install latest
+
       - name: Build
         run: pebble build
+
+      - name: List artefacts
+        run: ls -l build/*.pbw
+
       - uses: actions/upload-artifact@v4
         with:
           name: pbw
           path: build/*.pbw
+          if-no-files-found: error
