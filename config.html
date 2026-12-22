@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Casita Complications — settings</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 16px 14px 96px; background: #111; color: #eee;
+         font: 15px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  h1 { font-size: 19px; margin: 0 0 4px; }
+  p.sub { margin: 0 0 18px; color: #9a9a9a; font-size: 13px; }
+  fieldset { border: 1px solid #2c2c2c; border-radius: 12px; margin: 0 0 14px; padding: 12px 12px 4px; }
+  legend { padding: 0 6px; color: #ffc400; font-size: 13px; text-transform: uppercase; letter-spacing: .06em; }
+  label { display: block; margin: 0 0 10px; font-size: 13px; color: #b9b9b9; }
+  input, select { width: 100%; margin-top: 4px; padding: 9px 10px; border-radius: 8px;
+                  border: 1px solid #333; background: #1b1b1b; color: #eee; font-size: 15px; }
+  input:focus, select:focus { outline: 2px solid #ffc400; outline-offset: 1px; }
+  .row { display: flex; gap: 8px; }
+  .row > label { flex: 1; }
+  .slot { border: 1px solid #262626; border-radius: 10px; padding: 10px; margin: 0 0 10px; }
+  .slot h3 { margin: 0 0 8px; font-size: 13px; color: #ffc400; font-weight: 600; }
+  .hint { color: #7d7d7d; font-size: 12px; margin: -4px 0 10px; }
+  .bar { position: fixed; left: 0; right: 0; bottom: 0; padding: 12px 14px;
+         background: #111; border-top: 1px solid #2c2c2c; display: flex; gap: 10px; }
+  button { flex: 1; padding: 13px; border-radius: 10px; border: 0; font-size: 16px; font-weight: 600; }
+  #save { background: #ffc400; color: #111; }
+  #cancel { background: #262626; color: #ddd; }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+<h1>Casita Complications</h1>
+<p class="sub">Three slots top and bottom, or one wide slot each. Slots can follow your Pebble complications, a specific plugin source, or a Home Assistant entity.</p>
+
+<fieldset>
+  <legend>Clock</legend>
+  <label>Seconds
+    <select id="seconds">
+      <option value="0">Off</option>
+      <option value="1">Every 5 seconds</option>
+      <option value="2">Every 15 seconds</option>
+    </select>
+  </label>
+  <div class="row">
+    <label>Top band
+      <select id="top">
+        <option value="0">Three slots</option>
+        <option value="1">One wide slot</option>
+        <option value="2">Off</option>
+      </select>
+    </label>
+    <label>Bottom band
+      <select id="bottom">
+        <option value="0">Three slots</option>
+        <option value="1">One wide slot</option>
+        <option value="2">Off</option>
+      </select>
+    </label>
+  </div>
+  <div class="row">
+    <label>Theme
+      <select id="theme">
+        <option value="0">Dark</option>
+        <option value="1">Light</option>
+      </select>
+    </label>
+    <label>Accent
+      <select id="accent">
+        <option value="0">Yellow</option>
+        <option value="1">Orange</option>
+        <option value="2">Blue</option>
+        <option value="3">Green</option>
+        <option value="4">Red</option>
+        <option value="5">Pink</option>
+        <option value="6">Purple</option>
+        <option value="7">White</option>
+      </select>
+    </label>
+  </div>
+</fieldset>
+
+<fieldset>
+  <legend>Home Assistant</legend>
+  <p class="hint">Create a long-lived access token in Home Assistant under your profile, then paste it here. The token is stored on your phone only.</p>
+  <label>Base URL
+    <input id="haUrl" placeholder="https://homeassistant.local:8123" autocapitalize="off" autocorrect="off">
+  </label>
+  <label>Long-lived access token
+    <input id="haToken" type="password" placeholder="eyJ0eXAiOiJKV1Qi..." autocapitalize="off" autocorrect="off">
+  </label>
+  <label>Refresh every (minutes)
+    <input id="haRefresh" type="number" min="1" max="120" step="1" value="5">
+  </label>
+</fieldset>
+
+<fieldset>
+  <legend>Slots</legend>
+  <p class="hint">Top slots are 1–3 (left to right), bottom slots 4–6. “Auto” takes the next of your preferred complications.</p>
+  <div id="slots"></div>
+</fieldset>
+
+<div class="bar">
+  <button id="cancel">Cancel</button>
+  <button id="save">Save</button>
+</div>
+
+<script>
+var SLOT_COUNT = 6;
+var DEFAULTS = { seconds: 0, top: 0, bottom: 0, theme: 0, accent: 0,
+                 haUrl: '', haToken: '', haRefresh: 5, slots: [] };
+
+function el(id) { return document.getElementById(id); }
+
+function slotRow(i) {
+  var wrap = document.createElement('div');
+  wrap.className = 'slot';
+  wrap.innerHTML =
+    '<h3>Slot ' + (i + 1) + (i < 3 ? ' (top)' : ' (bottom)') + '</h3>' +
+    '<label>Source' +
+      '<select data-f="mode">' +
+        '<option value="auto">Auto — preferred complications</option>' +
+        '<option value="source">Plugin source</option>' +
+        '<option value="ha">Home Assistant entity</option>' +
+        '<option value="off">Off</option>' +
+      '</select>' +
+    '</label>' +
+    '<div class="src hidden">' +
+      '<div class="row">' +
+        '<label>Category<input data-f="category" placeholder="weather"></label>' +
+        '<label>Item<input data-f="item" placeholder="location"></label>' +
+      '</div>' +
+      '<div class="row">' +
+        '<label>Property<input data-f="property" placeholder="temperature"></label>' +
+        '<label>Instance #<input data-f="index" type="number" min="0" value="0"></label>' +
+      '</div>' +
+      '<label>Draw as' +
+        '<select data-f="kind"><option value="value">Value</option><option value="image">Icon</option></select>' +
+      '</label>' +
+    '</div>' +
+    '<div class="ha hidden">' +
+      '<label>Entity<input data-f="haEntity" placeholder="sensor.living_room_temperature"></label>' +
+      '<label>Label (optional)<input data-f="haLabel" placeholder="Living room"></label>' +
+      '<div class="row">' +
+        '<label>Unit<input data-f="haUnit" placeholder="°C"></label>' +
+        '<label>Decimals<input data-f="haDecimals" type="number" min="0" max="3"></label>' +
+      '</div>' +
+      '<div class="row">' +
+        '<label>Gauge min<input data-f="haMin" type="number"></label>' +
+        '<label>Gauge max<input data-f="haMax" type="number"></label>' +
+      '</div>' +
+      '<label>Value map (optional)<input data-f="haMap" placeholder="on=Open,off=Closed"></label>' +
+    '</div>';
+  return wrap;
+}
+
+function sync(wrap) {
+  var mode = wrap.querySelector('[data-f="mode"]').value;
+  wrap.querySelector('.src').classList.toggle('hidden', mode !== 'source');
+  wrap.querySelector('.ha').classList.toggle('hidden', mode !== 'ha');
+}
+
+function build(slots) {
+  var host = el('slots');
+  host.innerHTML = '';
+  for (var i = 0; i < SLOT_COUNT; i++) {
+    var wrap = slotRow(i);
+    var cfg = slots[i] || { mode: 'auto' };
+    wrap.querySelectorAll('[data-f]').forEach(function (input) {
+      var key = input.getAttribute('data-f');
+      if (cfg[key] !== undefined && cfg[key] !== null) input.value = cfg[key];
+      input.addEventListener('change', function () { sync(wrap); });
+    });
+    sync(wrap);
+    host.appendChild(wrap);
+  }
+}
+
+function read() {
+  var out = JSON.parse(JSON.stringify(DEFAULTS));
+  ['seconds', 'top', 'bottom', 'theme', 'accent'].forEach(function (k) {
+    out[k] = parseInt(el(k).value, 10) || 0;
+  });
+  out.haUrl = el('haUrl').value.trim();
+  out.haToken = el('haToken').value.trim();
+  out.haRefresh = Math.max(1, parseInt(el('haRefresh').value, 10) || 5);
+  out.slots = [];
+  el('slots').querySelectorAll('.slot').forEach(function (wrap) {
+    var cfg = {};
+    wrap.querySelectorAll('[data-f]').forEach(function (input) {
+      var v = input.value;
+      if (input.type === 'number') v = v === '' ? null : Number(v);
+      cfg[input.getAttribute('data-f')] = v;
+    });
+    out.slots.push(cfg);
+  });
+  return out;
+}
+
+function close(payload) {
+  document.location = 'pebblejs://close#' + encodeURIComponent(JSON.stringify(payload));
+}
+
+document.addEventListener('DOMContentLoaded', function () {
+  var incoming = {};
+  try {
+    var raw = decodeURIComponent((location.hash || '').replace(/^#/, ''));
+    if (raw) incoming = JSON.parse(raw);
+  } catch (e) {}
+  var settings = JSON.parse(JSON.stringify(DEFAULTS));
+  for (var k in DEFAULTS) if (incoming[k] !== undefined) settings[k] = incoming[k];
+  ['seconds', 'top', 'bottom', 'theme', 'accent'].forEach(function (k) { el(k).value = settings[k]; });
+  el('haUrl').value = settings.haUrl || '';
+  el('haToken').value = settings.haToken || '';
+  el('haRefresh').value = settings.haRefresh || 5;
+  build(settings.slots || []);
+  el('save').addEventListener('click', function () { close(read()); });
+  el('cancel').addEventListener('click', function () { close({}); });
+});
+</script>
+</body>
+</html>

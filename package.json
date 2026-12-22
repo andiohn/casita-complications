@@ -1,0 +1,65 @@
+{
+  "name": "casita-complications",
+  "author": "John (Action Electrical Ltd.)",
+  "version": "1.0.0",
+  "description": "Casita reskin with six plugin-API complication slots (3 top / 3 bottom, or one full-width each), optional 5 s or 15 s seconds, and Home Assistant sensors.",
+  "keywords": [
+    "pebble-app"
+  ],
+  "private": true,
+  "license": "MIT",
+  "dependencies": {},
+  "scripts": {
+    "build": "pebble build",
+    "clean": "pebble clean",
+    "emulator:emery": "pebble install --emulator emery --logs",
+    "emulator:gabbro": "pebble install --emulator gabbro --logs"
+  },
+  "pebble": {
+    "displayName": "Casita Complications",
+    "uuid": "6f1c2a44-3b7e-4d21-9a58-2c0d5e7b91af",
+    "sdkVersion": "3",
+    "enableMultiJS": true,
+    "targetPlatforms": [
+      "basalt",
+      "chalk",
+      "diorite",
+      "flint",
+      "emery",
+      "gabbro"
+    ],
+    "watchapp": {
+      "watchface": true
+    },
+    "capabilities": [
+      "configurable"
+    ],
+    "messageKeys": [
+      "HELLO",
+      "IMAGE_SIZE",
+      "REFRESH",
+      "SECONDS_MODE",
+      "TOP_MODE",
+      "BOTTOM_MODE",
+      "THEME",
+      "ACCENT",
+      "SLOT_INDEX",
+      "SLOT_TEXT",
+      "SLOT_LABEL",
+      "SLOT_FILL",
+      "ICON_WIDTH",
+      "ICON_HEIGHT",
+      "ICON_PALETTE",
+      "ICON_PIXELS"
+    ],
+    "resources": {
+      "media": [
+        {
+          "type": "png",
+          "name": "APP_ICON",
+          "file": "icon48.png"
+        }
+      ]
+    }
+  }
+}
