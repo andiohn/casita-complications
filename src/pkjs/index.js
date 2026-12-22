@@ -17,7 +17,7 @@ var KIND_SHAPES = { image: ['image', 'icon'], value: ['numericValue', 'shortText
 // The settings page is config.html in this repo, served by GitHub Pages.
 // After you publish the repo: Settings -> Pages -> Deploy from branch -> main / root,
 // then put your own address here (see README, "Publish the settings page").
-var CONFIG_URL = 'https://YOUR-GITHUB-USER.github.io/casita-complications/config.html';
+var CONFIG_URL = 'https://andiohn.github.io/casita-complications/config.html';
 
 var DEFAULTS = {
   seconds: 0,          // 0 off, 1 every 5 s, 2 every 15 s
