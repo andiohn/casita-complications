@@ -34,6 +34,10 @@
     "capabilities": [
       "configurable"
     ],
+    "usesPermissions": [
+      "Internet",
+      "LocalNetwork"
+    ],
     "messageKeys": [
       "HELLO",
       "IMAGE_SIZE",
